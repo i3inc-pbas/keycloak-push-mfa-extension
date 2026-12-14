@@ -21,6 +21,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import de.arbeitsagentur.keycloak.push.challenge.PushChallenge;
 import de.arbeitsagentur.keycloak.push.challenge.PushChallengeStatus;
 import de.arbeitsagentur.keycloak.push.challenge.PushChallengeStore;
+import de.arbeitsagentur.keycloak.push.challenge.SignInContext;
 import de.arbeitsagentur.keycloak.push.credential.PushCredentialData;
 import de.arbeitsagentur.keycloak.push.credential.PushCredentialService;
 import de.arbeitsagentur.keycloak.push.spi.PushMfaConfigProvider;
@@ -327,7 +328,9 @@ public class PushMfaResource {
                                 ch.getCreatedAt().getEpochSecond(),
                                 ch.getClientId(),
                                 resolveClientName(ch.getClientId()),
-                                buildUserVerificationInfo(ch)))
+                                buildUserVerificationInfo(ch),
+                                SignInContext.read(session, ch.getId()).get("ip"),
+                                SignInContext.read(session, ch.getId()).get("ua")))
                         .toList();
 
         if (!userIdMatches) {
@@ -1163,6 +1166,9 @@ public class PushMfaResource {
                             clientId,
                             "User verification mismatch",
                             Instant.now()));
+            // Drawbridge patch: a wrong number ends the sign-in attempt (the browser shows it as denied),
+            // so a second guess cannot approve it
+            new PushChallengeStore(session).tryResolve(challenge.getId(), PushChallengeStatus.DENIED);
             throw new ForbiddenException("User verification mismatch");
         }
     }
@@ -1195,7 +1201,10 @@ public class PushMfaResource {
             @JsonProperty("createdAt") long createdAt,
             @JsonProperty("clientId") String clientId,
             @JsonProperty("clientName") String clientName,
-            @JsonProperty("userVerification") UserVerificationInfo userVerification) {}
+            @JsonProperty("userVerification") UserVerificationInfo userVerification,
+            // Drawbridge patch: where the sign-in comes from, for the approve screen (absent when unknown)
+            @JsonProperty("ipAddress") String ipAddress,
+            @JsonProperty("userAgent") String userAgent) {}
 
     record UserVerificationInfo(
             @JsonProperty("type") String type,

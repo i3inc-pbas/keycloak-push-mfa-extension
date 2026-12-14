@@ -79,6 +79,36 @@ class PushMfaResourceUserVerificationTest {
         assertNull(info.numbers());
     }
 
+    // Drawbridge patch: a wrong number ends the attempt, so a second guess cannot approve it
+    @Test
+    void wrongNumberDeniesTheChallenge() {
+        KeycloakSession session = buildMockSession();
+        de.arbeitsagentur.keycloak.push.challenge.PushChallengeStore store =
+                new de.arbeitsagentur.keycloak.push.challenge.PushChallengeStore(session);
+        PushChallenge stored = store.create(
+                "realm-id", "user-id", new byte[0], PushChallenge.Type.AUTHENTICATION,
+                java.time.Duration.ofSeconds(120), "cred-1", "client-id", "watch-secret", "root-session",
+                PushChallenge.UserVerificationMode.NUMBER_MATCH, "42", List.of("17", "42", "89"));
+        PushMfaResource resource = new PushMfaResource(session);
+        ObjectNode payload = MAPPER.createObjectNode().put("userVerification", "17");
+
+        assertThrows(
+                ForbiddenException.class,
+                () -> resource.verifyUserVerification(session, stored, payload, "cred-id", "test-client"));
+        assertEquals(PushChallengeStatus.DENIED, store.get(stored.getId()).orElseThrow().getStatus());
+    }
+
+    @Test
+    void signInContextIsKeptAndRead() {
+        KeycloakSession session = buildMockSession();
+        de.arbeitsagentur.keycloak.push.challenge.SignInContext.save(
+                session, "cid-1", "203.0.113.7", "Mozilla/5.0 (Windows NT 10.0) Firefox/146.0", java.time.Duration.ofSeconds(60));
+        var notes = de.arbeitsagentur.keycloak.push.challenge.SignInContext.read(session, "cid-1");
+        assertEquals("203.0.113.7", notes.get("ip"));
+        assertEquals("Mozilla/5.0 (Windows NT 10.0) Firefox/146.0", notes.get("ua"));
+        assertEquals(java.util.Map.of(), de.arbeitsagentur.keycloak.push.challenge.SignInContext.read(session, "other"));
+    }
+
     private KeycloakSession buildMockSession() {
         KeycloakSession session = Mockito.mock(KeycloakSession.class);
         PushMfaConfigProvider configProvider = Mockito.mock(PushMfaConfigProvider.class);

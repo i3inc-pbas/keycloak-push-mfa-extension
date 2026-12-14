@@ -18,6 +18,7 @@ package de.arbeitsagentur.keycloak.push.auth;
 
 import de.arbeitsagentur.keycloak.push.challenge.PushChallenge;
 import de.arbeitsagentur.keycloak.push.challenge.PushChallengeStore;
+import de.arbeitsagentur.keycloak.push.challenge.SignInContext;
 import de.arbeitsagentur.keycloak.push.credential.PushCredentialData;
 import de.arbeitsagentur.keycloak.push.service.PushNotificationService;
 import de.arbeitsagentur.keycloak.push.spi.event.ChallengeCreatedEvent;
@@ -164,7 +165,7 @@ public class ChallengeIssuer {
             String watchSecret,
             UserVerificationResult uvResult) {
         // Authentication challenges use an empty nonce - see class Javadoc for rationale
-        return challengeStore.create(
+        PushChallenge created = challengeStore.create(
                 context.getRealm().getId(),
                 context.getUser().getId(),
                 new byte[0],
@@ -177,6 +178,18 @@ public class ChallengeIssuer {
                 uvResult.mode(),
                 uvResult.value(),
                 uvResult.options());
+        // Drawbridge patch: remember where this sign-in comes from, for the phone's approve screen
+        // (never lets a missing request detail stop the sign-in)
+        try {
+            String ip = context.getConnection() == null ? null : context.getConnection().getRemoteAddr();
+            String ua = context.getHttpRequest() == null || context.getHttpRequest().getHttpHeaders() == null
+                    ? null
+                    : context.getHttpRequest().getHttpHeaders().getHeaderString("User-Agent");
+            SignInContext.save(context.getSession(), created.getId(), ip, ua, challengeTtl);
+        } catch (RuntimeException ex) {
+            LOG.debugf("Sign-in context not kept for challenge %s: %s", created.getId(), ex.getMessage());
+        }
+        return created;
     }
 
     /**
