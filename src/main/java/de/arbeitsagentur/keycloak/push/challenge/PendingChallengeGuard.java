@@ -51,10 +51,10 @@ public class PendingChallengeGuard {
         boolean missingSession = !activeSessionPredicate.test(challenge);
         boolean missingCredential = !credentialExistsPredicate.test(challenge);
         boolean sameOrUnknownRoot = isSameOrUnknownRoot(challenge, rootSessionId);
-        if (missingSession) {
-            return false;
-        }
-        if (missingCredential || sameOrUnknownRoot) {
+        // Drawbridge: upstream keeps a challenge whose auth session is gone, in case another node holds the session. Our
+        // nodes share them, so it means the sign-in ended some other way (a code instead), and keeping the challenge
+        // refused every new one until it expired.
+        if (missingSession || missingCredential || sameOrUnknownRoot) {
             challengeStore.remove(challenge.getId());
             return true;
         }

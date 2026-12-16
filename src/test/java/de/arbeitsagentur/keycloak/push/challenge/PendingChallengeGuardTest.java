@@ -33,7 +33,7 @@ class PendingChallengeGuardTest {
     private final Instant now = Instant.now();
 
     @Test
-    void keepsChallengesWhenAuthSessionCannotBeFound() {
+    void removesChallengesWhoseAuthSessionIsGone() {
         PushChallengeStore store = mock(PushChallengeStore.class);
         PushChallenge active = challenge("active", "root-b");
         PushChallenge missingSession = challenge("missing-session", "root-c");
@@ -43,11 +43,10 @@ class PendingChallengeGuardTest {
         PendingChallengeGuard.PendingCheckResult result =
                 guard.cleanAndCount("realm", "user", "root-a", matches(active), alwaysTrue());
 
-        assertEquals(2, result.pending().size());
+        assertEquals(1, result.pendingCount());
         assertEquals(active.getId(), result.pending().get(0).getId());
-        assertEquals(missingSession.getId(), result.pending().get(1).getId());
-        assertEquals(2, result.pendingCount());
-        verify(store, never()).remove(missingSession.getId());
+        verify(store).remove(missingSession.getId());
+        verify(store, never()).remove(active.getId());
     }
 
     @Test

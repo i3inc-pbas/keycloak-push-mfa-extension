@@ -22,6 +22,8 @@ import de.arbeitsagentur.keycloak.push.challenge.PushChallengeStatus;
 import de.arbeitsagentur.keycloak.push.challenge.PushChallengeStore;
 import de.arbeitsagentur.keycloak.push.challenge.WaitChallengeState;
 import de.arbeitsagentur.keycloak.push.credential.PushCredentialData;
+import de.arbeitsagentur.keycloak.push.credential.PushCredentialProvider;
+import de.arbeitsagentur.keycloak.push.credential.PushCredentialProviderFactory;
 import de.arbeitsagentur.keycloak.push.credential.PushCredentialService;
 import de.arbeitsagentur.keycloak.push.spi.WaitChallengeStateProvider;
 import de.arbeitsagentur.keycloak.push.token.PushConfirmTokenBuilder;
@@ -35,14 +37,19 @@ import java.util.Optional;
 import org.keycloak.authentication.AuthenticationFlowContext;
 import org.keycloak.authentication.AuthenticationFlowError;
 import org.keycloak.authentication.Authenticator;
+import org.keycloak.authentication.CredentialValidator;
 import org.keycloak.credential.CredentialModel;
+import org.keycloak.credential.CredentialProvider;
 import org.keycloak.forms.login.LoginFormsProvider;
 import org.keycloak.models.*;
 import org.keycloak.models.utils.FormMessage;
 import org.keycloak.sessions.AuthenticationSessionModel;
 import org.keycloak.utils.StringUtil;
 
-public class PushMfaAuthenticator implements Authenticator {
+/**
+ * Drawbridge: also a {@link CredentialValidator}, so "Try another way" offers push only to users who paired a phone.
+ */
+public class PushMfaAuthenticator implements Authenticator, CredentialValidator<PushCredentialProvider> {
 
     /**
      * Credential and its parsed data. Protected to allow subclasses to use and extend.
@@ -648,6 +655,12 @@ public class PushMfaAuthenticator implements Authenticator {
                 .setAttribute("waitSeconds", remainingWait.toSeconds())
                 .setError("push-mfa-wait-required")
                 .createForm("push-wait-required.ftl"));
+    }
+
+    @Override
+    public PushCredentialProvider getCredentialProvider(KeycloakSession session) {
+        return (PushCredentialProvider)
+                session.getProvider(CredentialProvider.class, PushCredentialProviderFactory.PROVIDER_ID);
     }
 
     @Override
