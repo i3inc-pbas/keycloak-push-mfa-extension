@@ -1,3 +1,5 @@
 de.arbeitsagentur.keycloak.push.spi.pushnotification.LoggingPushNotificationSenderFactory
 de.arbeitsagentur.keycloak.push.spi.pushnotification.NoOpPushNotificationSenderFactory
 de.arbeitsagentur.keycloak.push.spi.pushnotification.fcm.FcmPushNotificationSenderFactory
+de.arbeitsagentur.keycloak.push.spi.pushnotification.apns.ApnsPushNotificationSenderFactory
+de.arbeitsagentur.keycloak.push.spi.pushnotification.apns.ApnsSandboxPushNotificationSenderFactory

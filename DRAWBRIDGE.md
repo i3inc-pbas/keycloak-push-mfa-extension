@@ -14,5 +14,24 @@ Changes from upstream:
   way" lists push only to users who have a push credential.
 - **A finished sign-in frees its request**: a pending challenge whose auth session is gone (the member used a code
   instead) is removed; upstream keeps it, which refused new requests until it expired (4 minutes).
+- **Notifications to iPhones, straight through Apple** (`apns` and `apns-sandbox` senders): upstream sends only through
+  Firebase. The text comes from the login theme (`push-mfa-notification-title`, `push-mfa-notification-body`); the
+  notification carries nothing about the person or the sign-in, and expires with the request. A notification that cannot
+  be sent is a warning in the log ("Push notification for user ... not sent") and never stops the sign-in.
+
+## Apple push settings
+
+TestFlight and App Store builds use `apns`, development builds `apns-sandbox`; each needs its own four settings:
+
+| Variable (`..._SENDER__APNS_SANDBOX__...` for the sandbox) | Value |
+|---|---|
+| `KC_SPI_PUSH_NOTIFICATION_SENDER__APNS__TEAM_ID` | the Apple developer team id |
+| `KC_SPI_PUSH_NOTIFICATION_SENDER__APNS__KEY_ID` | the id of the APNs key |
+| `KC_SPI_PUSH_NOTIFICATION_SENDER__APNS__KEY_FILE` | path of the mounted `.p8` file (re-read when the token is renewed) |
+| `KC_SPI_PUSH_NOTIFICATION_SENDER__APNS__TOPIC` | the app's bundle id |
+
+Keycloak must reach `api.push.apple.com` (and `api.sandbox.push.apple.com`) on 443. Test against Apple's sandbox with a
+made-up key, which Apple must refuse: `APNS_SANDBOX_TEST=1 mvn -Dit.test=ApnsPushNotificationIT verify`. When Maven itself
+runs in a container, set `TESTCONTAINERS_HOST_OVERRIDE=localhost` or every integration test fails on a redirect.
 
 Build: `mvn -Dmaven.compiler.release=21 package` (Temurin 21). Tags: `drawbridge-<upstream version>-<n>`.
