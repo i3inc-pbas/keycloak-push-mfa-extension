@@ -269,7 +269,7 @@ public class PushMfaResource {
             PushChallenge resolved = requireAppliedResolution(
                     txChallengeStore.tryResolve(txChallenge.getId(), PushChallengeStatus.APPROVED));
 
-            PushCredentialService.createCredential(txUser, label, data);
+            PushCredentialService.replaceCredentials(txUser, label, data);
 
             PushMfaEventService.fire(
                     txSession,

@@ -45,6 +45,17 @@ public final class PushCredentialService {
         return manager.createStoredCredential(model);
     }
 
+    /**
+     * Stores the newly enrolled phone and removes the ones before it. A sign-in is sent to one phone only, and
+     * Keycloak lists the oldest credential first: a phone set up again would never get another request.
+     */
+    public static CredentialModel replaceCredentials(UserModel user, String label, PushCredentialData data) {
+        List<CredentialModel> older = getActiveCredentials(user);
+        CredentialModel created = createCredential(user, label, data);
+        older.forEach(old -> user.credentialManager().removeStoredCredentialById(old.getId()));
+        return created;
+    }
+
     public static PushCredentialData readCredentialData(CredentialModel credentialModel) {
         return PushCredentialUtils.fromJson(credentialModel.getCredentialData());
     }

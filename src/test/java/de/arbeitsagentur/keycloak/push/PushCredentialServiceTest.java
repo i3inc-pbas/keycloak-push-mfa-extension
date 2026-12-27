@@ -33,6 +33,7 @@ import org.keycloak.credential.CredentialModel;
 import org.keycloak.models.SubjectCredentialManager;
 import org.keycloak.models.UserModel;
 import org.mockito.ArgumentCaptor;
+import org.mockito.InOrder;
 import org.mockito.Mockito;
 
 class PushCredentialServiceTest {
@@ -76,6 +77,24 @@ class PushCredentialServiceTest {
         assertEquals("{}", created.getSecretData());
         PushCredentialData stored = PushCredentialUtils.fromJson(created.getCredentialData());
         assertEquals("device-1", stored.getDeviceId());
+    }
+
+    @Test
+    void replaceCredentialsKeepsOnlyTheNewPhone() {
+        CredentialModel old = new CredentialModel();
+        old.setId("old");
+        CredentialModel created = new CredentialModel();
+        created.setId("new");
+        Mockito.when(manager.getStoredCredentialsByTypeStream(PushMfaConstants.CREDENTIAL_TYPE))
+                .thenReturn(Stream.of(old));
+        Mockito.when(manager.createStoredCredential(Mockito.any())).thenReturn(created);
+        PushCredentialData data =
+                new PushCredentialData("{\"kty\":\"RSA\"}", 1L, "ios", "token", "apns", "credential-2", "device");
+        assertSame(created, PushCredentialService.replaceCredentials(user, "Phone", data));
+        InOrder order = Mockito.inOrder(manager);
+        order.verify(manager).createStoredCredential(Mockito.any());
+        order.verify(manager).removeStoredCredentialById("old");
+        Mockito.verify(manager, Mockito.never()).removeStoredCredentialById("new");
     }
 
     @Test

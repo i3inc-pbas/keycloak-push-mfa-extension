@@ -19,6 +19,9 @@ Changes from upstream:
   notification carries nothing about the person or the sign-in, and expires with the request. A notification that cannot
   be sent is a warning in the log ("Push notification for user ... not sent") and never stops the sign-in.
 
+- **One phone per person, the newest**: a sign-in goes to one phone only, and upstream picks the oldest. Setting up a phone
+  again now removes the ones before it, or the new one would never be asked.
+
 ## Apple push settings
 
 TestFlight and App Store builds use `apns`, development builds `apns-sandbox`; each needs its own four settings:

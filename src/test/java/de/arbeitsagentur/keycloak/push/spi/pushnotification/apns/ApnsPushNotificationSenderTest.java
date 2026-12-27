@@ -137,6 +137,7 @@ class ApnsPushNotificationSenderTest {
         assertEquals("Title", aps.path("alert").path("title").asText());
         assertEquals("Body", aps.path("alert").path("body").asText());
         assertEquals("default", aps.path("sound").asText());
+        assertEquals("time-sensitive", aps.path("interruption-level").asText());
     }
 
     @Test

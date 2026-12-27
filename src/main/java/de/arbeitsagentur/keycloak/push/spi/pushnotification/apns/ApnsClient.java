@@ -127,11 +127,19 @@ class ApnsClient {
 
     /**
      * The alert only. Lock-screen text is readable by anyone holding the phone, so it names no person, and the
-     * sign-in itself is not included: the app asks the server for it once unlocked.
+     * sign-in itself is not included: the app asks the server for it once unlocked. Time-sensitive: someone is
+     * waiting at a sign-in page, so it shows during a Focus too.
      */
     static String payload(String title, String body) throws JsonProcessingException {
-        return JSON.writeValueAsString(
-                Map.of("aps", Map.of("alert", Map.of("title", title, "body", body), "sound", "default")));
+        return JSON.writeValueAsString(Map.of(
+                "aps",
+                Map.of(
+                        "alert",
+                        Map.of("title", title, "body", body),
+                        "sound",
+                        "default",
+                        "interruption-level",
+                        "time-sensitive")));
     }
 
     private static String reason(String body) {
